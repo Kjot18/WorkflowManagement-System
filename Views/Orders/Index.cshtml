@@ -1,0 +1,67 @@
+@model List<OrderViewModel>
+@{
+    ViewData["Title"] = "Orders";
+}
+
+<h2>Orders</h2>
+<hr />
+
+@if (Model.Any())
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Created By</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in Model)
+            {
+                <tr>
+                    <td>@order.Id</td>
+                    <td>@order.Title</td>
+                    <td>@order.Description</td>
+                    <td>@order.Amount.ToString("C")</td>
+                    <td>
+                        <span class="badge @GetStatusBadgeClass(order.Status)">
+                            @order.Status
+                        </span>
+                    </td>
+                    <td>@order.CreatedBy</td>
+                    <td>@order.CreatedAt.ToString("g")</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-info">View</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <div class="alert alert-info">
+        No orders found. <a asp-action="Create">Create your first order</a>
+    </div>
+}
+
+@functions {
+    string GetStatusBadgeClass(OrderStatus status)
+    {
+        return status switch
+        {
+            OrderStatus.Pending => "bg-secondary",
+            OrderStatus.InReview => "bg-info",
+            OrderStatus.Approved => "bg-success",
+            OrderStatus.Rejected => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}
+

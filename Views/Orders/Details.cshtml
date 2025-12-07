@@ -1,0 +1,171 @@
+@model OrderViewModel
+@{
+    ViewData["Title"] = "Order Details";
+}
+
+<h2>Order Details</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-8">
+        <dl class="row">
+            <dt class="col-sm-3">ID:</dt>
+            <dd class="col-sm-9">@Model.Id</dd>
+            
+            <dt class="col-sm-3">Title:</dt>
+            <dd class="col-sm-9">@Model.Title</dd>
+            
+            <dt class="col-sm-3">Description:</dt>
+            <dd class="col-sm-9">@Model.Description</dd>
+            
+            <dt class="col-sm-3">Amount:</dt>
+            <dd class="col-sm-9">@Model.Amount.ToString("C")</dd>
+            
+            <dt class="col-sm-3">Status:</dt>
+            <dd class="col-sm-9">
+                <span class="badge @GetStatusBadgeClass(Model.Status)">
+                    @Model.Status
+                </span>
+            </dd>
+            
+            <dt class="col-sm-3">Created By:</dt>
+            <dd class="col-sm-9">@Model.CreatedBy</dd>
+            
+            <dt class="col-sm-3">Created At:</dt>
+            <dd class="col-sm-9">@Model.CreatedAt.ToString("g")</dd>
+        </dl>
+    </div>
+</div>
+
+<h3>Approval Workflow</h3>
+<hr />
+
+@if (Model.Approvals.Any())
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Step</th>
+                <th>Approver</th>
+                <th>Status</th>
+                <th>Comments</th>
+                <th>Actioned At</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var approval in Model.Approvals)
+            {
+                <tr>
+                    <td>@approval.StepNumber</td>
+                    <td>@approval.ApproverName</td>
+                    <td>
+                        <span class="badge @GetApprovalStatusBadgeClass(approval.Status)">
+                            @approval.Status
+                        </span>
+                    </td>
+                    <td>@(approval.Comments ?? "-")</td>
+                    <td>@(approval.ActionedAt?.ToString("g") ?? "-")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p class="text-muted">No approvals configured for this order.</p>
+}
+
+@if (ViewBag.CanApprove == true)
+{
+    <div class="mt-3">
+        <h4>Actions</h4>
+        @{
+            var pendingApproval = Model.Approvals.FirstOrDefault(a => a.Status == ApprovalStatus.Pending);
+        }
+        @if (pendingApproval != null)
+        {
+            <form asp-action="Approve" method="post" class="d-inline">
+                <input type="hidden" name="approvalId" value="@pendingApproval.Id" />
+                <div class="mb-2">
+                    <label for="comments" class="form-label">Comments (optional):</label>
+                    <textarea name="comments" class="form-control" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn btn-success">Approve</button>
+            </form>
+            <form asp-action="Reject" method="post" class="d-inline">
+                <input type="hidden" name="approvalId" value="@pendingApproval.Id" />
+                <div class="mb-2">
+                    <label for="comments" class="form-label">Comments (optional):</label>
+                    <textarea name="comments" class="form-control" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger">Reject</button>
+            </form>
+        }
+    </div>
+}
+
+<h3 class="mt-4">Audit Log</h3>
+<hr />
+
+@if (ViewBag.AuditLogs != null)
+{
+    var auditLogs = (List<AuditLog>)ViewBag.AuditLogs;
+    @if (auditLogs.Any())
+    {
+        <table class="table table-sm table-bordered">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in auditLogs)
+                {
+                    <tr>
+                        <td>@log.Timestamp.ToString("g")</td>
+                        <td>@log.User.UserName</td>
+                        <td>@log.Action</td>
+                        <td>@(log.Description ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="text-muted">No audit logs available.</p>
+    }
+}
+
+<div class="mt-3">
+    <a asp-action="Index" class="btn btn-secondary">Back to Orders</a>
+</div>
+
+@functions {
+    string GetStatusBadgeClass(OrderStatus status)
+    {
+        return status switch
+        {
+            OrderStatus.Pending => "bg-secondary",
+            OrderStatus.InReview => "bg-info",
+            OrderStatus.Approved => "bg-success",
+            OrderStatus.Rejected => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+    
+    string GetApprovalStatusBadgeClass(ApprovalStatus status)
+    {
+        return status switch
+        {
+            ApprovalStatus.Pending => "bg-secondary",
+            ApprovalStatus.Approved => "bg-success",
+            ApprovalStatus.Rejected => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}
+

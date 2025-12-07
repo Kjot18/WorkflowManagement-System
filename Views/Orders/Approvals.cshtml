@@ -1,0 +1,59 @@
+@model List<ProcessApprovalViewModel>
+@{
+    ViewData["Title"] = "Pending Approvals";
+}
+
+<h2>Pending Approvals</h2>
+<hr />
+
+@if (Model.Any())
+{
+    <div class="row">
+        @foreach (var approval in Model)
+        {
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Order #@approval.OrderId - Step @approval.StepNumber</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title">@approval.OrderTitle</h6>
+                        <p class="card-text">@approval.OrderDescription</p>
+                        <p class="card-text"><strong>Amount:</strong> @approval.OrderAmount.ToString("C")</p>
+                        
+                        <form asp-action="Approve" method="post" class="d-inline">
+                            <input type="hidden" name="approvalId" value="@approval.ApprovalId" />
+                            <div class="mb-2">
+                                <label for="comments_@approval.ApprovalId" class="form-label">Comments (optional):</label>
+                                <textarea name="comments" id="comments_@approval.ApprovalId" class="form-control" rows="2"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-success">Approve</button>
+                        </form>
+                        
+                        <form asp-action="Reject" method="post" class="d-inline">
+                            <input type="hidden" name="approvalId" value="@approval.ApprovalId" />
+                            <div class="mb-2">
+                                <label for="comments_reject_@approval.ApprovalId" class="form-label">Comments (optional):</label>
+                                <textarea name="comments" id="comments_reject_@approval.ApprovalId" class="form-control" rows="2"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-danger">Reject</button>
+                        </form>
+                        
+                        <a asp-action="Details" asp-route-id="@approval.OrderId" class="btn btn-sm btn-info mt-2">View Full Details</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        No pending approvals at this time.
+    </div>
+}
+
+<div class="mt-3">
+    <a asp-action="Index" class="btn btn-secondary">Back to Orders</a>
+</div>
+
